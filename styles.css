@@ -1,0 +1,590 @@
+:root {
+  --bg: #070707;
+  --ink: #f2f2f0;
+  --muted: #a0a0a0;
+  --faint: #777777;
+  --field: #111111;
+  --field-hover: #151515;
+  --line: #2a2a2a;
+  --line-strong: #4a4a4a;
+  --accent: #f2f2f0;
+  --radius-field: 16px;
+  --radius-label: 6px;
+  --ease-out: cubic-bezier(.2, .75, .2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Input ---------- */
+
+.composer {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  width: min(460px, calc(100vw - 32px));
+  margin: 0;
+  transform: translate(-50%, -50%);
+  transition: top 380ms var(--ease-out), transform 380ms var(--ease-out), width 380ms var(--ease-out);
+}
+
+body[data-has-objects="true"] .composer {
+  top: calc(100% - 28px - env(safe-area-inset-bottom, 0px));
+  width: min(440px, calc(100vw - 32px));
+  transform: translate(-50%, -100%);
+}
+
+.type-input {
+  display: block;
+  width: 100%;
+  height: 58px;
+  padding: 0 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  outline: none;
+  background: var(--field);
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 400 17px/1.2 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.005em;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .035);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.type-input::placeholder {
+  color: #7b7b7b;
+  opacity: 1;
+}
+
+.type-input:hover {
+  border-color: var(--line-strong);
+  background: var(--field-hover);
+}
+
+.type-input:focus-visible {
+  border-color: #9a9a9a;
+  background: #121212;
+  box-shadow: 0 0 0 3px rgba(242, 242, 240, .16), 0 20px 55px rgba(0, 0, 0, .6);
+}
+
+.type-input:focus:not(:focus-visible) {
+  border-color: #6a6a6a;
+}
+
+.clear-btn {
+  position: fixed;
+  z-index: 30;
+  top: max(20px, env(safe-area-inset-top, 0px));
+  right: max(20px, env(safe-area-inset-right, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+body[data-has-objects="true"] .clear-btn {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 220ms ease 180ms, transform 220ms ease 180ms, visibility 0s linear 0s, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.clear-btn:hover {
+  background: #141414;
+  color: var(--ink);
+  border-color: #242424;
+}
+
+.clear-btn:active {
+  background: #1b1b1b;
+  transform: scale(.97);
+}
+
+.clear-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  color: var(--ink);
+}
+
+/* ---------- Objects ---------- */
+
+.object {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+
+.object.dragging {
+  cursor: grabbing;
+}
+
+.object:focus-visible .rotor::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.rotor > svg,
+.rotor > .tile-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  -webkit-user-drag: none;
+}
+
+.obj-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  max-width: 190px;
+  padding: 2px 6px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-label);
+  color: #a7a7a4;
+  background: rgba(7, 7, 7, .55);
+  font: 500 11px/1.35 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: .025em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 160ms ease;
+}
+
+.object.leaving {
+  pointer-events: none;
+  animation: object-vanish 220ms ease-in forwards;
+}
+
+@keyframes object-vanish {
+  0% { opacity: 1; filter: brightness(1.6); }
+  100% { opacity: 0; filter: brightness(1); }
+}
+
+/* Unknown words get a clean tile. */
+.tile-art {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 14px;
+  background: #171717;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 10px 22px rgba(0, 0, 0, .35);
+  color: #f0f0ed;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.tile-art::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4b4b4b;
+  box-shadow: 9px 0 0 #363636, 18px 0 0 #2b2b2b;
+}
+
+.tile-art span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+/* ---------- Action animations ---------- */
+
+.rotor.is-hit > svg,
+.rotor.is-hit > .tile-art {
+  animation: obj-hit 180ms linear 2;
+}
+
+@keyframes obj-hit {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(2.2) saturate(.6); }
+}
+
+.rotor.chomp > svg {
+  animation: obj-chomp 260ms var(--ease-out);
+}
+
+@keyframes obj-chomp {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12, .86) rotate(-3deg); }
+  70% { transform: scale(.95, 1.05) rotate(-4deg); }
+  100% { transform: scale(1); }
+}
+
+.rotor.doing-wobble > .tile-art,
+.rotor.doing-wobble > svg {
+  animation: obj-wobble 620ms var(--ease-out);
+}
+
+@keyframes obj-wobble {
+  0% { transform: rotate(0) scale(1); }
+  18% { transform: rotate(-7deg) scale(1.05); }
+  40% { transform: rotate(6deg) scale(.97); }
+  62% { transform: rotate(-4deg) scale(1.03); }
+  82% { transform: rotate(2deg) scale(1); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+.rotor.doing-walk > svg {
+  animation: obj-hop 260ms ease-in-out infinite alternate;
+}
+
+.rotor.doing-walk .leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.rotor.doing-walk .leg-l { animation: leg-swing 260ms ease-in-out infinite alternate; }
+.rotor.doing-walk .leg-r { animation: leg-swing 260ms ease-in-out infinite alternate-reverse; }
+.rotor.doing-walk .arm-r {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: arm-wave 260ms ease-in-out infinite alternate;
+}
+.rotor.doing-walk .arm-l {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+
+@keyframes obj-hop {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-3px) rotate(2deg); }
+}
+
+@keyframes leg-swing {
+  from { transform: rotate(23deg); }
+  to { transform: rotate(-23deg); }
+}
+
+@keyframes arm-wave {
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(36deg); }
+}
+
+.rotor.doing-fly > svg {
+  animation: fly-bob 520ms ease-in-out infinite alternate;
+}
+
+@keyframes fly-bob {
+  from { transform: translateY(-2px) rotate(-2deg); }
+  to { transform: translateY(2px) rotate(2deg); }
+}
+
+.rotor.doing-fly .prop,
+.rotor.doing-drive .wheel,
+.rotor.doing-hover .rotor-blades,
+.rotor.doing-hover .tail-rotor,
+.rotor.doing-wheelie .wheel {
+  animation: obj-spin 160ms linear infinite;
+}
+
+.rotor.doing-drive .wheel { animation-duration: 260ms; }
+.rotor.doing-wheelie .wheel { animation-duration: 300ms; }
+.rotor.doing-hover .rotor-blades { animation-duration: 90ms; }
+.rotor.doing-hover .tail-rotor { animation-duration: 120ms; }
+
+@keyframes obj-spin {
+  to { transform: rotate(360deg); }
+}
+
+.rotor.doing-fly .wing {
+  transform-box: fill-box;
+  transform-origin: 30% 20%;
+  animation: wing-flap 160ms ease-in-out infinite alternate;
+}
+
+@keyframes wing-flap {
+  from { transform: rotate(28deg); }
+  to { transform: rotate(-30deg); }
+}
+
+.rotor.doing-drive > svg {
+  animation: drive-bob 130ms linear infinite alternate;
+}
+
+@keyframes drive-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2px); }
+}
+
+.rotor.doing-sail > svg {
+  animation: sail-bob 460ms ease-in-out infinite alternate;
+}
+
+@keyframes sail-bob {
+  from { transform: rotate(-3deg) translateY(0); }
+  to { transform: rotate(3deg) translateY(-2px); }
+}
+
+.rotor.doing-wag .tail {
+  transform-box: view-box;
+  transform-origin: 24px 54px;
+  animation: tail-wag 150ms ease-in-out infinite alternate;
+}
+
+@keyframes tail-wag {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(22deg); }
+}
+
+.rotor.doing-roar > svg,
+.rotor.doing-stomp > svg {
+  animation: obj-roar 200ms ease-in-out 3 alternate;
+}
+
+.rotor.doing-stomp > svg {
+  animation: obj-stomp 400ms ease-in-out 1;
+}
+
+@keyframes obj-roar {
+  from { transform: scale(1) rotate(0); }
+  to { transform: scale(1.06) rotate(-2deg); }
+}
+
+@keyframes obj-stomp {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(.9, 1.1) translateY(-4px); }
+  55% { transform: scale(1.08, .9) translateY(0); }
+  100% { transform: scale(1, 1); }
+}
+
+.rotor.doing-shake > svg {
+  animation: obj-tree-shake 90ms linear 7;
+}
+
+@keyframes obj-tree-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-3px) rotate(-1.4deg); }
+  75% { transform: translateX(3px) rotate(1.4deg); }
+}
+
+.rotor.doing-wobble > svg,
+.rotor.chomp > svg,
+.rotor.is-hit > svg,
+.rotor.doing-roar > svg,
+.rotor.doing-stomp > svg,
+.rotor.doing-shake > svg,
+.rotor.doing-fly > svg,
+.rotor.doing-drive > svg,
+.rotor.doing-sail > svg {
+  transform-origin: 50% 55%;
+}
+
+/* Rotating SVG parts need a fixed origin in the drawing's own units. */
+.rotor .wheel,
+.rotor .prop,
+.rotor-blades,
+.tail-rotor {
+  transform-box: view-box;
+}
+
+/* Unknown and bomb wobble while they wait. */
+.rotor.is-fuse > svg,
+.rotor.is-fuse > .tile-art {
+  animation: obj-fuse 110ms linear infinite alternate;
+}
+
+@keyframes obj-fuse {
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.04); filter: brightness(1.75); }
+}
+
+.rotor.is-burning > svg,
+.rotor.is-burning > .tile-art {
+  filter: brightness(1.15) drop-shadow(0 0 7px rgba(255, 110, 40, .5));
+}
+
+/* Door swings on its hinge. */
+.door-panel {
+  transform-box: view-box;
+  transform-origin: 18px 70px;
+  transition: transform 280ms cubic-bezier(.3, .7, .2, 1);
+}
+
+.rotor.is-open .door-panel {
+  transform: scaleX(.14) skewY(-3deg);
+}
+
+/* Chest lid lifts open. */
+.chest-lid {
+  transform-box: view-box;
+  transform-origin: 56px 49px;
+  transition: transform 260ms cubic-bezier(.3, .8, .3, 1);
+}
+
+.rotor.is-open .chest-lid {
+  transform: translateY(-14px) scaleY(.6);
+}
+
+/* Moon gravity glow. */
+.rotor.is-moon > svg {
+  filter: drop-shadow(0 0 14px rgba(150, 190, 235, .42));
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 520px) {
+  .type-input {
+    height: 54px;
+    padding: 0 18px;
+    font-size: 16px;
+    border-radius: 15px;
+  }
+
+  body[data-has-objects="true"] .composer {
+    top: calc(100% - 18px - env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
+  }
+
+  .clear-btn {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    right: 10px;
+    height: 40px;
+  }
+
+  .obj-label {
+    font-size: 10px;
+    max-width: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .clear-btn,
+  .type-input {
+    transition-duration: 1ms !important;
+  }
+
+  .rotor > svg,
+  .rotor > .tile-art,
+  .rotor .leg,
+  .rotor .arm-r,
+  .rotor .wheel,
+  .rotor .prop,
+  .rotor .wing,
+  .rotor .tail,
+  .rotor-blades,
+  .tail-rotor,
+  .rotor.is-fuse > svg,
+  .rotor.is-fuse > .tile-art {
+    animation: none !important;
+  }
+
+  .door-panel,
+  .chest-lid {
+    transition-duration: 1ms;
+  }
+}
+
+.noscript {
+  position: fixed;
+  inset: auto 0 32px 0;
+  z-index: 40;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
