@@ -1,0 +1,35 @@
+name: Publish site files
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download the site files
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 "https://envs.sh/bLQlt38z.zip" -o /tmp/site.zip
+          echo "47161cef5a5ecf74b6ce79ab51504d74c9abde0270c63d31820dad1c1bd7bf67  /tmp/site.zip" | sha256sum -c -
+          unzip -o /tmp/site.zip -d .
+
+      - name: Commit the site files
+        run: |
+          git config user.name "Kaasper91"
+          git config user.email "goodgamescontact12345@gmail.com"
+          git add index.html styles.css catalog.js art.js app.js
+          if git diff --cached --quiet; then
+            echo "Site files are already current"
+          else
+            git commit -m "Publish site files"
+            git push
+          fi
