@@ -310,7 +310,7 @@ body[data-has-objects="true"] .clear-btn {
 @keyframes obj-chomp {
   0% { transform: scale(1); }
   35% { transform: scale(1.12, .86) rotate(-3deg); }
-  70% { transform: scale(.95, 1.05) rotate(-4deg); }
+  70% { transform: scale(.95, 1.05) rotate(2deg); }
   100% { transform: scale(1); }
 }
 

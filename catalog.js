@@ -28,7 +28,7 @@ export const TYPES = {
   },
   rocket: {
     w: 100, h: 150, hp: 1, bounce: 0.25, action: 'launch', defaultLabel: 'raket',
-    aliases: ['raket', 'raketten', 'raketje', 'raketjes', 'rocket', 'rockets', 'missile', 'missiles', 'vuurpijl', 'vuurpijlen', 'space rocket', 'ruimterakket', 'raketmotor'],
+    aliases: ['raket', 'raketten', 'raketje', 'raketjes', 'rocket', 'rockets', 'missile', 'missiles', 'vuurpijl', 'vuurpijlen', 'space rocket', 'ruimteraket', 'raketmotor'],
   },
   bomb: {
     w: 122, h: 122, hp: 1, bounce: 0.35, action: 'explode', defaultLabel: 'bom',
